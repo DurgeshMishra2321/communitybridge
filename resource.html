@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CommunityBridge • Resource</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>CommunityBridge</h1>
+            <p>Resource details</p>
+          </div>
+        </div>
+        <nav class="nav" aria-label="Primary">
+          <a class="chip" href="index.html"><strong>Browse</strong></a>
+          <a class="chip" href="contributors.html"><strong>Contributors</strong></a>
+          <a class="chip" href="feedback.html"><strong>Feedback</strong></a>
+          <a class="chip" href="admin.html"><strong>Admin</strong><small>add/edit</small></a>
+        </nav>
+      </header>
+
+      <main class="twoCol">
+        <section class="panel" aria-label="Resource details">
+          <div class="panel-h">
+            <h3 id="title">Loading…</h3>
+            <span id="verifiedBadge" class="badge">…</span>
+          </div>
+          <div class="panel-b">
+            <div class="pills" id="pills"></div>
+            <div class="hr"></div>
+
+            <p class="kicker" id="summary"></p>
+            <div class="hr"></div>
+
+            <div id="ratingBox" class="card" style="margin-bottom: 14px">
+              <div class="card-top">
+                <h4 class="title" style="margin:0">Rate this resource</h4>
+                <span class="badge" id="ratingSummary">⭐ —</span>
+              </div>
+              <div class="stars">
+                <div class="starRow" id="starRow"></div>
+                <div class="subtle" id="myRatingText">Your rating: —</div>
+              </div>
+            </div>
+
+            <div class="form">
+              <div>
+                <label>Description</label>
+                <div class="kicker" id="description"></div>
+              </div>
+              <div class="row">
+                <div>
+                  <label>Eligibility</label>
+                  <div class="kicker" id="eligibility"></div>
+                </div>
+                <div>
+                  <label>Documents</label>
+                  <div class="kicker" id="documents"></div>
+                </div>
+              </div>
+              <div>
+                <label>Location</label>
+                <div class="kicker" id="location"></div>
+              </div>
+              <div>
+                <label>Timings</label>
+                <div class="kicker" id="timings"></div>
+              </div>
+              <div>
+                <label>Provider</label>
+                <div class="kicker" id="provider"></div>
+              </div>
+              <div>
+                <label>Last updated</label>
+                <div class="kicker" id="updated"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel" aria-label="Contact">
+          <div class="panel-h">
+            <h3>Contact</h3>
+            <span class="badge warn">Contact info only</span>
+          </div>
+          <div class="panel-b">
+            <div class="btns" id="contactBtns"></div>
+            <div class="hr"></div>
+            <div class="kicker">
+              Safety tip: Never share OTPs, bank PINs, or pay “processing fees”. Prefer verified listings.
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="env.js"></script>
+    <script src="supabaseClient.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+    <script src="chatbot.js"></script>
+    <script>
+      const id = getUrlParam("id");
+      let r = null;
+
+      const titleEl = document.getElementById("title");
+      const verifiedBadgeEl = document.getElementById("verifiedBadge");
+      const pillsEl = document.getElementById("pills");
+      const summaryEl = document.getElementById("summary");
+      const descriptionEl = document.getElementById("description");
+      const eligibilityEl = document.getElementById("eligibility");
+      const documentsEl = document.getElementById("documents");
+      const locationEl = document.getElementById("location");
+      const timingsEl = document.getElementById("timings");
+      const providerEl = document.getElementById("provider");
+      const updatedEl = document.getElementById("updated");
+      const contactBtnsEl = document.getElementById("contactBtns");
+      const ratingSummaryEl = document.getElementById("ratingSummary");
+      const starRowEl = document.getElementById("starRow");
+      const myRatingTextEl = document.getElementById("myRatingText");
+
+      function contactBtn(href, label) {
+        return `<a class="btn primary" href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${escapeHtml(
+          label
+        )}</a>`;
+      }
+      function secondaryBtn(href, label) {
+        return `<a class="btn" href="${escapeHtml(href)}" target="_blank" rel="noreferrer">${escapeHtml(label)}</a>`;
+      }
+
+      async function init() {
+        try {
+          r = id ? await getResourceById(id) : null;
+        } catch (e) {
+          titleEl.textContent = "Database not connected";
+          verifiedBadgeEl.textContent = "—";
+          pillsEl.innerHTML = "";
+          summaryEl.innerHTML = `<div class="empty">Please enter Supabase keys when prompted and refresh.</div>`;
+          contactBtnsEl.innerHTML = `<a class="btn" href="index.html">Back to browse</a>`;
+          return;
+        }
+
+        if (!r || r.status !== "Published") {
+          titleEl.textContent = "Resource not found";
+          verifiedBadgeEl.textContent = "—";
+          pillsEl.innerHTML = "";
+          summaryEl.innerHTML = `<div class="empty">This listing may have been removed or unpublished.</div>`;
+          contactBtnsEl.innerHTML = `<a class="btn" href="index.html">Back to browse</a>`;
+          return;
+        }
+
+        document.title = `CommunityBridge • ${r.title}`;
+        titleEl.textContent = r.title;
+        verifiedBadgeEl.className = r.verified ? "badge ok" : "badge";
+        verifiedBadgeEl.textContent = r.verified ? "Verified provider" : "Unverified provider";
+
+        const updated = formatUpdated(r.lastUpdated);
+        const where = [r.address, r.locationArea, r.city, r.state, r.pincode].filter(Boolean).join(", ");
+
+        const avg = Number(r.avgRating || 0);
+        const cnt = Number(r.ratingCount || 0);
+        const stars = cnt ? `⭐ ${avg.toFixed(1)} (${cnt})` : `⭐ New`;
+
+        pillsEl.innerHTML = `
+          <span class="pill ${categoryPillClass(r.category)}">${escapeHtml(r.category)}</span>
+          <span class="pill">${escapeHtml(stars)}</span>
+          ${r.timings ? `<span class="pill">🕒 ${escapeHtml(r.timings)}</span>` : ""}
+        `;
+
+        summaryEl.textContent = r.summary || "";
+        descriptionEl.textContent = r.description || "—";
+        eligibilityEl.textContent = r.eligibility || "—";
+        documentsEl.textContent = r.documents || "—";
+        locationEl.textContent = where || "—";
+        timingsEl.textContent = r.timings || "—";
+        providerEl.textContent = r.providerName || "—";
+        updatedEl.textContent = updated || "—";
+
+        // Rating UI
+        ratingSummaryEl.textContent = stars;
+        let my = null;
+        try {
+          my = await getMyRating(r.id);
+        } catch {}
+        myRatingTextEl.textContent = my ? `Your rating: ${my}/5` : "Your rating: —";
+        starRowEl.innerHTML = "";
+        for (let i = 1; i <= 5; i++) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "starBtn" + (my && i <= my ? " on" : "");
+          b.textContent = "⭐";
+          b.title = `${i} / 5`;
+          b.addEventListener("click", async () => {
+            try {
+              await setRating(r.id, i);
+              const fresh = await getResourceById(r.id);
+              if (fresh) r = fresh;
+              const avg2 = Number(r.avgRating || 0);
+              const cnt2 = Number(r.ratingCount || 0);
+              ratingSummaryEl.textContent = cnt2 ? `⭐ ${avg2.toFixed(1)} (${cnt2})` : `⭐ New`;
+              myRatingTextEl.textContent = `Your rating: ${i}/5`;
+              Array.from(starRowEl.children).forEach((el, idx) => {
+                el.classList.toggle("on", idx + 1 <= i);
+              });
+            } catch (e) {
+              alert(e.message || String(e));
+            }
+          });
+          starRowEl.appendChild(b);
+        }
+
+        const mapLink = buildMapLink(r);
+        const wa = buildWhatsAppLink(r);
+        const btns = [];
+        if (r.phone) btns.push(contactBtn(`tel:${encodeURIComponent(r.phone)}`, `Call ${r.phone}`));
+        if (wa) btns.push(contactBtn(wa, "WhatsApp"));
+        if (r.email) btns.push(secondaryBtn(`mailto:${encodeURIComponent(r.email)}`, "Email"));
+        if (r.website) btns.push(secondaryBtn(r.website, "Website"));
+        if (mapLink) btns.push(secondaryBtn(mapLink, "Open in Maps"));
+        btns.push(secondaryBtn("index.html", "Back to browse"));
+
+        contactBtnsEl.innerHTML = btns.join("");
+      }
+
+      init();
+
+      // Chatbot widget (resource-aware)
+      if (typeof createChatbotWidget === "function") {
+        createChatbotWidget({ title: "Ask about this resource", resourceId: id });
+      }
+    </script>
+  </body>
+</html>
+

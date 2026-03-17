@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CommunityBridge • Find nearby help</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>CommunityBridge</h1>
+            <p>Find free or subsidized help near you.</p>
+          </div>
+        </div>
+        <nav class="nav" aria-label="Primary">
+          <a class="chip" href="index.html" aria-current="page"><strong>Browse</strong></a>
+          <a class="chip" href="contributors.html"><strong>Contributors</strong></a>
+          <a class="chip" href="feedback.html"><strong>Feedback</strong></a>
+          <a class="chip" href="admin.html"><strong>Admin</strong><small>add/edit</small></a>
+        </nav>
+      </header>
+
+      <section class="hero" role="note">
+        <h2>Search resources by area, category, or pincode</h2>
+        <p>
+          This is a prototype directory. Listings include <strong>contact info only</strong> so people can directly
+          call/WhatsApp/email the provider.
+        </p>
+      </section>
+
+      <main class="grid">
+        <section class="panel" aria-label="Resources">
+          <div class="panel-h">
+            <h3>Resources</h3>
+            <span class="badge" id="resultsCount">Loading…</span>
+          </div>
+          <div class="panel-b">
+            <div id="topRatedWrap" style="margin-bottom: 12px">
+              <div class="badge ok" style="margin-bottom: 8px">Top rated</div>
+              <div id="topRated" class="miniGrid"></div>
+              <div class="hr"></div>
+            </div>
+            <div class="form" style="margin-bottom: 12px">
+              <input id="q" class="field" type="search" placeholder="Search: food, camp, training, scheme…" />
+              <div class="row">
+                <div>
+                  <label for="category">Category</label>
+                  <select id="category" class="field"></select>
+                </div>
+                <div>
+                  <label for="verified">Verification</label>
+                  <select id="verified" class="field">
+                    <option>Any</option>
+                    <option>Verified</option>
+                    <option>Unverified</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <div>
+                  <label for="city">City (optional)</label>
+                  <input id="city" class="field" placeholder="e.g., Pune" />
+                </div>
+                <div>
+                  <label for="pincode">Pincode (optional)</label>
+                  <input id="pincode" class="field" inputmode="numeric" placeholder="e.g., 411001" />
+                </div>
+              </div>
+              <div class="btns">
+                <button class="btn small" id="clearBtn" type="button">Clear</button>
+                <button class="btn small" id="seedBtn" type="button" title="Seed/Reset demo listings">
+                  Seed / Reset demo data
+                </button>
+              </div>
+            </div>
+
+            <div id="list" class="list" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <aside class="panel" aria-label="How it works">
+          <div class="panel-h">
+            <h3>Quick help</h3>
+            <span class="badge warn">Prototype</span>
+          </div>
+          <div class="panel-b">
+            <p class="kicker">
+              - Use search to find relevant services.<br />
+              - Open any listing to view details + contact options.<br />
+              - Use Admin to add new listings (saved locally in your browser).
+            </p>
+            <div class="hr"></div>
+            <p class="kicker">
+              Safety tip: Prefer <strong>verified</strong> providers. If something looks suspicious, don’t share OTPs or
+              money.
+            </p>
+            <div class="footer">
+              Data is stored in <strong>Supabase</strong> (prototype DB).
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="env.js"></script>
+    <script src="supabaseClient.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+    <script src="chatbot.js"></script>
+    <script>
+      const listEl = document.getElementById("list");
+      const topRatedWrapEl = document.getElementById("topRatedWrap");
+      const topRatedEl = document.getElementById("topRated");
+      const qEl = document.getElementById("q");
+      const categoryEl = document.getElementById("category");
+      const verifiedEl = document.getElementById("verified");
+      const cityEl = document.getElementById("city");
+      const pincodeEl = document.getElementById("pincode");
+      const resultsCountEl = document.getElementById("resultsCount");
+      const clearBtn = document.getElementById("clearBtn");
+      const seedBtn = document.getElementById("seedBtn");
+
+      function renderCategories() {
+        categoryEl.innerHTML =
+          `<option>All</option>` +
+          CATEGORIES.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      }
+
+      function cardHtml(r) {
+        const badge = r.verified ? `<span class="badge ok">Verified</span>` : `<span class="badge">Unverified</span>`;
+        const updated = formatUpdated(r.lastUpdated);
+        const where = [r.locationArea, r.city].filter(Boolean).join(", ");
+        const avg = Number(r.avgRating || 0);
+        const cnt = Number(r.ratingCount || 0);
+        const stars = cnt ? `⭐ ${avg.toFixed(1)} (${cnt})` : `⭐ New`;
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div>
+                <h4 class="title">${escapeHtml(r.title)}</h4>
+                <div class="meta">
+                  <span>🏷️ ${escapeHtml(r.providerName || "Provider")}</span>
+                  <span>📍 ${escapeHtml(where || "Location")}</span>
+                </div>
+              </div>
+              ${badge}
+            </div>
+            <div class="pills">
+              <span class="pill ${categoryPillClass(r.category)}">${escapeHtml(r.category)}</span>
+              <span class="pill">${escapeHtml(stars)}</span>
+              ${r.timings ? `<span class="pill">🕒 ${escapeHtml(r.timings)}</span>` : ""}
+              ${updated ? `<span class="pill">Updated ${escapeHtml(updated)}</span>` : ""}
+            </div>
+            ${r.summary ? `<div class="kicker">${escapeHtml(r.summary)}</div>` : ""}
+            <div class="btns">
+              <a class="btn small primary" href="resource.html?id=${encodeURIComponent(r.id)}">Open details</a>
+              ${
+                r.phone
+                  ? `<a class="btn small" href="tel:${encodeURIComponent(r.phone)}" title="Call">${escapeHtml(r.phone)}</a>`
+                  : ""
+              }
+            </div>
+          </article>
+        `;
+      }
+
+      function miniCardHtml(r) {
+        const where = [r.locationArea, r.city].filter(Boolean).join(", ");
+        const avg = Number(r.avgRating || 0);
+        const cnt = Number(r.ratingCount || 0);
+        return `
+          <article class="card">
+            <div class="pills">
+              <span class="pill ${categoryPillClass(r.category)}">${escapeHtml(r.category)}</span>
+              <span class="pill">⭐ ${escapeHtml(avg.toFixed(1))} (${escapeHtml(String(cnt))})</span>
+            </div>
+            <h4 class="title">${escapeHtml(r.title)}</h4>
+            <div class="meta">
+              <span>📍 ${escapeHtml(where || "Location")}</span>
+            </div>
+            <div class="btns">
+              <a class="btn small primary" href="resource.html?id=${encodeURIComponent(r.id)}">Open</a>
+            </div>
+          </article>
+        `;
+      }
+
+      async function render() {
+        const filters = {
+          query: qEl.value,
+          category: categoryEl.value,
+          verified: verifiedEl.value,
+          city: cityEl.value,
+          pincode: pincodeEl.value,
+        };
+
+        let all = [];
+        try {
+          all = await listResourcesWithRatings();
+        } catch (e) {
+          listEl.innerHTML = `<div class="empty">Database not connected yet. Please enter Supabase keys when prompted.</div>`;
+          resultsCountEl.textContent = "—";
+          return;
+        }
+
+        const published = sortResourcesForBrowse(all);
+
+        const top = published
+          .filter((r) => Number(r.ratingCount || 0) > 0)
+          .sort((a, b) => {
+            const ar = Number(a.avgRating || 0);
+            const br = Number(b.avgRating || 0);
+            if (br !== ar) return br - ar;
+            return Number(b.ratingCount || 0) - Number(a.ratingCount || 0);
+          })
+          .slice(0, 3);
+
+        if (top.length) {
+          topRatedWrapEl.style.display = "";
+          topRatedEl.innerHTML = top.map(miniCardHtml).join("");
+        } else {
+          topRatedWrapEl.style.display = "none";
+        }
+
+        const filtered = published
+          .filter((r) => matchesQuery(r, filters.query))
+          .filter((r) => matchesFilters(r, filters));
+
+        resultsCountEl.textContent = `${filtered.length} result${filtered.length === 1 ? "" : "s"}`;
+
+        if (!filtered.length) {
+          listEl.innerHTML = `<div class="empty">No matching resources. Try clearing filters or searching by pincode/city.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(cardHtml).join("");
+      }
+
+      function syncFromUrl() {
+        const q = getUrlParam("q") || "";
+        const cat = getUrlParam("cat") || "All";
+        const ver = getUrlParam("ver") || "Any";
+        const city = getUrlParam("city") || "";
+        const pin = getUrlParam("pin") || "";
+        qEl.value = q;
+        categoryEl.value = cat;
+        verifiedEl.value = ver;
+        cityEl.value = city;
+        pincodeEl.value = pin;
+      }
+
+      function syncToUrl() {
+        setUrlParam("q", qEl.value.trim());
+        setUrlParam("cat", categoryEl.value === "All" ? "" : categoryEl.value);
+        setUrlParam("ver", verifiedEl.value === "Any" ? "" : verifiedEl.value);
+        setUrlParam("city", cityEl.value.trim());
+        setUrlParam("pin", pincodeEl.value.trim());
+      }
+
+      function bind() {
+        const onChange = () => {
+          syncToUrl();
+          render();
+        };
+        [qEl, categoryEl, verifiedEl, cityEl, pincodeEl].forEach((el) => el.addEventListener("input", onChange));
+
+        clearBtn.addEventListener("click", () => {
+          qEl.value = "";
+          categoryEl.value = "All";
+          verifiedEl.value = "Any";
+          cityEl.value = "";
+          pincodeEl.value = "";
+          syncToUrl();
+          render();
+        });
+
+        seedBtn.addEventListener("click", () => {
+          const ok = confirm("Reset demo data? This will delete ALL resources in the database and insert demo resources.");
+          if (!ok) return;
+          resetDemoData()
+            .then((r) => {
+              alert(`Reset complete. Inserted ${r.count} demo resources.`);
+              render();
+            })
+            .catch((e) => alert(e.message || String(e)));
+        });
+      }
+
+      renderCategories();
+      syncFromUrl();
+      bind();
+      render();
+
+      // Chatbot widget
+      if (typeof createChatbotWidget === "function") {
+        createChatbotWidget({ title: "CommunityBridge Chat" });
+      }
+    </script>
+  </body>
+</html>
+

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CommunityBridge • Feedback</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>CommunityBridge</h1>
+            <p>Feedback & suggestions</p>
+          </div>
+        </div>
+        <nav class="nav" aria-label="Primary">
+          <a class="chip" href="index.html"><strong>Browse</strong></a>
+          <a class="chip" href="contributors.html"><strong>Contributors</strong></a>
+          <a class="chip" href="feedback.html" aria-current="page"><strong>Feedback</strong></a>
+          <a class="chip" href="admin.html"><strong>Admin</strong><small>add/edit</small></a>
+        </nav>
+      </header>
+
+      <main class="grid">
+        <section class="panel" aria-label="Feedback form">
+          <div class="panel-h">
+            <h3>Send feedback</h3>
+            <span class="badge warn">Prototype</span>
+          </div>
+          <div class="panel-b">
+            <form id="form" class="form">
+              <div>
+                <label for="message">Your message *</label>
+                <textarea
+                  id="message"
+                  class="field"
+                  rows="6"
+                  required
+                  placeholder="Tell us what’s missing, confusing, or what you want next…"
+                ></textarea>
+              </div>
+              <div>
+                <label for="contact">Contact (optional)</label>
+                <input id="contact" class="field" placeholder="Phone / email (only if you want a reply)" />
+              </div>
+              <div class="btns">
+                <button class="btn primary" type="submit">Submit</button>
+                <a class="btn" href="index.html">Back to browse</a>
+              </div>
+              <div class="hint">We store feedback for improving this prototype. Don’t share OTPs or bank details.</div>
+            </form>
+          </div>
+        </section>
+
+        <aside class="panel" aria-label="Help">
+          <div class="panel-h">
+            <h3>What to share</h3>
+            <span class="badge">Tips</span>
+          </div>
+          <div class="panel-b">
+            <p class="kicker">
+              - Is it easy to find resources in your area?<br />
+              - Which categories matter most (food/medical/training/schemes)?<br />
+              - Any missing filters (time, distance, eligibility)?<br />
+              - Any scams you’ve seen — report patterns.
+            </p>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="env.js"></script>
+    <script src="supabaseClient.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+    <script>
+      const form = document.getElementById("form");
+      const messageEl = document.getElementById("message");
+      const contactEl = document.getElementById("contact");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await submitFeedback(messageEl.value.trim(), contactEl.value.trim());
+          form.reset();
+          alert("Thank you! Feedback submitted.");
+        } catch (e) {
+          alert(e.message || String(e));
+        }
+      });
+    </script>
+  </body>
+</html>
+

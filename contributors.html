@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CommunityBridge • Contributors</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>CommunityBridge</h1>
+            <p>Connect with contributors</p>
+          </div>
+        </div>
+        <nav class="nav" aria-label="Primary">
+          <a class="chip" href="index.html"><strong>Browse</strong></a>
+          <a class="chip" href="contributors.html" aria-current="page"><strong>Contributors</strong></a>
+          <a class="chip" href="feedback.html"><strong>Feedback</strong></a>
+          <a class="chip" href="admin.html"><strong>Admin</strong><small>add/edit</small></a>
+        </nav>
+      </header>
+
+      <main class="grid">
+        <section class="panel" aria-label="Contributors list">
+          <div class="panel-h">
+            <h3>Contributors directory</h3>
+            <span class="badge" id="countBadge">Loading…</span>
+          </div>
+          <div class="panel-b">
+            <div id="list" class="list" aria-live="polite"></div>
+            <div class="footer">
+              Only <strong>approved</strong> contributors are shown here (prototype safety).
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel" aria-label="Join as contributor">
+          <div class="panel-h">
+            <h3>Join as contributor</h3>
+            <span class="badge warn">Request</span>
+          </div>
+          <div class="panel-b">
+            <form id="form" class="form">
+              <div>
+                <label for="name">Your name *</label>
+                <input id="name" class="field" required placeholder="e.g., Durgesh Mishra" />
+              </div>
+              <div>
+                <label for="city">City *</label>
+                <input id="city" class="field" required placeholder="e.g., Pune" />
+              </div>
+              <div>
+                <label for="skills">Skills / How you can help</label>
+                <input id="skills" class="field" placeholder="e.g., outreach, translation, medical volunteering" />
+              </div>
+              <div>
+                <label for="availability">Availability</label>
+                <input id="availability" class="field" placeholder="e.g., weekends, evenings" />
+              </div>
+              <div>
+                <label for="contact">Contact (optional)</label>
+                <input id="contact" class="field" placeholder="Phone / email / WhatsApp" />
+              </div>
+              <button class="btn primary" type="submit">Submit request</button>
+              <div class="hint">Your request will be saved and visible after approval (prototype).</div>
+            </form>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="env.js"></script>
+    <script src="supabaseClient.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+    <script>
+      const listEl = document.getElementById("list");
+      const countBadgeEl = document.getElementById("countBadge");
+      const form = document.getElementById("form");
+      const nameEl = document.getElementById("name");
+      const cityEl = document.getElementById("city");
+      const skillsEl = document.getElementById("skills");
+      const availabilityEl = document.getElementById("availability");
+      const contactEl = document.getElementById("contact");
+
+      function cardHtml(c) {
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div>
+                <h4 class="title">${escapeHtml(c.name)}</h4>
+                <div class="meta">
+                  <span>📍 ${escapeHtml(c.city)}</span>
+                </div>
+              </div>
+              <span class="badge ok">Approved</span>
+            </div>
+            ${c.skills ? `<div class="kicker"><strong>Skills:</strong> ${escapeHtml(c.skills)}</div>` : ""}
+            ${c.availability ? `<div class="kicker"><strong>Availability:</strong> ${escapeHtml(c.availability)}</div>` : ""}
+            ${c.contact_optional ? `<div class="kicker"><strong>Contact:</strong> ${escapeHtml(c.contact_optional)}</div>` : ""}
+          </article>
+        `;
+      }
+
+      async function render() {
+        try {
+          const all = await listApprovedContributors();
+          countBadgeEl.textContent = `${all.length} contributor${all.length === 1 ? "" : "s"}`;
+          listEl.innerHTML = all.length ? all.map(cardHtml).join("") : `<div class="empty">No approved contributors yet.</div>`;
+        } catch (e) {
+          countBadgeEl.textContent = "—";
+          listEl.innerHTML = `<div class="empty">Database not connected. Please enter Supabase keys when prompted and refresh.</div>`;
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await joinContributor({
+            name: nameEl.value.trim(),
+            city: cityEl.value.trim(),
+            skills: skillsEl.value.trim(),
+            availability: availabilityEl.value.trim(),
+            contactOptional: contactEl.value.trim(),
+          });
+          form.reset();
+          alert("Submitted! Your request is pending approval.");
+          render();
+        } catch (e) {
+          alert(e.message || String(e));
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
+

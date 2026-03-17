@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CommunityBridge • Admin</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>CommunityBridge</h1>
+            <p>Admin (prototype)</p>
+          </div>
+        </div>
+        <nav class="nav" aria-label="Primary">
+          <a class="chip" href="index.html"><strong>Browse</strong></a>
+          <a class="chip" href="contributors.html"><strong>Contributors</strong></a>
+          <a class="chip" href="feedback.html"><strong>Feedback</strong></a>
+          <a class="chip" href="admin.html" aria-current="page"><strong>Admin</strong><small>add/edit</small></a>
+        </nav>
+      </header>
+
+      <main class="grid">
+        <section class="panel" aria-label="Edit listing">
+          <div class="panel-h">
+            <h3 id="formTitle">Create / Edit listing</h3>
+            <span class="badge warn">Prototype</span>
+          </div>
+          <div class="panel-b">
+            <form id="form" class="form">
+              <div class="row">
+                <div>
+                  <label for="title">Title *</label>
+                  <input id="title" class="field" required placeholder="e.g., Free eye check-up camp" />
+                </div>
+                <div>
+                  <label for="category">Category *</label>
+                  <select id="category" class="field"></select>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="providerName">Provider / Organization *</label>
+                  <input id="providerName" class="field" required placeholder="e.g., CityCare NGO" />
+                </div>
+                <div>
+                  <label for="status">Status</label>
+                  <select id="status" class="field"></select>
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="city">City *</label>
+                  <input id="city" class="field" required placeholder="e.g., Pune" />
+                </div>
+                <div>
+                  <label for="pincode">Pincode</label>
+                  <input id="pincode" class="field" inputmode="numeric" placeholder="e.g., 411001" />
+                </div>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="locationArea">Area / Locality</label>
+                  <input id="locationArea" class="field" placeholder="e.g., Camp" />
+                </div>
+                <div>
+                  <label for="state">State</label>
+                  <input id="state" class="field" placeholder="e.g., Maharashtra" />
+                </div>
+              </div>
+
+              <div>
+                <label for="address">Full address</label>
+                <input id="address" class="field" placeholder="Street / landmark" />
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="timings">Timings</label>
+                  <input id="timings" class="field" placeholder="e.g., Sun • 9 AM – 1 PM" />
+                </div>
+                <div>
+                  <label for="verified">Verified</label>
+                  <select id="verified" class="field">
+                    <option value="false">No (unverified)</option>
+                    <option value="true">Yes (verified)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="summary">Short summary</label>
+                <input id="summary" class="field" placeholder="1 line summary shown in the card" />
+              </div>
+
+              <div>
+                <label for="description">Description</label>
+                <textarea id="description" class="field" rows="4" placeholder="Details about the resource"></textarea>
+              </div>
+
+              <div class="row">
+                <div>
+                  <label for="eligibility">Eligibility</label>
+                  <input id="eligibility" class="field" placeholder="e.g., Age 16+, open to all" />
+                </div>
+                <div>
+                  <label for="documents">Required documents</label>
+                  <input id="documents" class="field" placeholder="e.g., Aadhaar (recommended)" />
+                </div>
+              </div>
+
+              <div class="hr"></div>
+
+              <div class="row">
+                <div>
+                  <label for="phone">Phone</label>
+                  <input id="phone" class="field" placeholder="+91 9XXXXXXXXX" />
+                </div>
+                <div>
+                  <label for="whatsapp">WhatsApp (optional)</label>
+                  <input id="whatsapp" class="field" placeholder="+91 9XXXXXXXXX" />
+                </div>
+              </div>
+              <div class="row">
+                <div>
+                  <label for="email">Email (optional)</label>
+                  <input id="email" class="field" placeholder="name@example.com" />
+                </div>
+                <div>
+                  <label for="website">Website (optional)</label>
+                  <input id="website" class="field" placeholder="https://…" />
+                </div>
+              </div>
+
+              <div class="btns">
+                <button class="btn primary" type="submit" id="saveBtn">Save</button>
+                <button class="btn" type="button" id="newBtn">New listing</button>
+                <button class="btn danger" type="button" id="deleteBtn">Delete</button>
+              </div>
+              <div class="hint">
+                Note: This admin is for prototype demo only. Data saves to Supabase (no login / no moderation).
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <aside class="panel" aria-label="All listings">
+          <div class="panel-h">
+            <h3>Listings</h3>
+            <span class="badge" id="countBadge">…</span>
+          </div>
+          <div class="panel-b">
+            <input id="filter" class="field" placeholder="Filter by title/provider/city…" />
+            <div style="height: 10px"></div>
+            <div id="adminList" class="list" aria-live="polite"></div>
+            <div class="footer">
+              Tip: Keep important listings <strong>Published</strong>. Unpublished ones won’t show in Browse.
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+      <script src="env.js"></script>
+      <script src="supabaseClient.js"></script>
+      <script src="data.js"></script>
+    <script src="app.js"></script>
+    <script>
+      const els = {
+        formTitle: document.getElementById("formTitle"),
+        form: document.getElementById("form"),
+        title: document.getElementById("title"),
+        category: document.getElementById("category"),
+        providerName: document.getElementById("providerName"),
+        status: document.getElementById("status"),
+        city: document.getElementById("city"),
+        state: document.getElementById("state"),
+        pincode: document.getElementById("pincode"),
+        locationArea: document.getElementById("locationArea"),
+        address: document.getElementById("address"),
+        timings: document.getElementById("timings"),
+        verified: document.getElementById("verified"),
+        summary: document.getElementById("summary"),
+        description: document.getElementById("description"),
+        eligibility: document.getElementById("eligibility"),
+        documents: document.getElementById("documents"),
+        phone: document.getElementById("phone"),
+        whatsapp: document.getElementById("whatsapp"),
+        email: document.getElementById("email"),
+        website: document.getElementById("website"),
+        saveBtn: document.getElementById("saveBtn"),
+        newBtn: document.getElementById("newBtn"),
+        deleteBtn: document.getElementById("deleteBtn"),
+        filter: document.getElementById("filter"),
+        adminList: document.getElementById("adminList"),
+        countBadge: document.getElementById("countBadge"),
+      };
+
+      function renderCategoryOptions() {
+        els.category.innerHTML = CATEGORIES.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        els.status.innerHTML = STATUSES.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      }
+
+      let current = null;
+
+      function readFormIntoResource(base) {
+        const r = { ...base };
+        r.title = els.title.value.trim();
+        r.category = els.category.value;
+        r.providerName = els.providerName.value.trim();
+        r.status = els.status.value;
+        r.city = els.city.value.trim();
+        r.state = els.state.value.trim();
+        r.pincode = els.pincode.value.trim();
+        r.locationArea = els.locationArea.value.trim();
+        r.address = els.address.value.trim();
+        r.timings = els.timings.value.trim();
+        r.verified = els.verified.value === "true";
+        r.summary = els.summary.value.trim();
+        r.description = els.description.value.trim();
+        r.eligibility = els.eligibility.value.trim();
+        r.documents = els.documents.value.trim();
+        r.phone = els.phone.value.trim();
+        r.whatsapp = els.whatsapp.value.trim();
+        r.email = els.email.value.trim();
+        r.website = els.website.value.trim();
+        r.lastUpdated = new Date().toISOString();
+        return r;
+      }
+
+      function writeResourceToForm(r) {
+        current = r;
+        els.formTitle.textContent = `Editing: ${r.title ? r.title : "New listing"}`;
+        els.title.value = r.title || "";
+        els.category.value = r.category || CATEGORIES[0];
+        els.providerName.value = r.providerName || "";
+        els.status.value = r.status || "Published";
+        els.city.value = r.city || "";
+        els.state.value = r.state || "";
+        els.pincode.value = r.pincode || "";
+        els.locationArea.value = r.locationArea || "";
+        els.address.value = r.address || "";
+        els.timings.value = r.timings || "";
+        els.verified.value = String(!!r.verified);
+        els.summary.value = r.summary || "";
+        els.description.value = r.description || "";
+        els.eligibility.value = r.eligibility || "";
+        els.documents.value = r.documents || "";
+        els.phone.value = r.phone || "";
+        els.whatsapp.value = r.whatsapp || "";
+        els.email.value = r.email || "";
+        els.website.value = r.website || "";
+      }
+
+      function cardHtml(r) {
+        const badge = r.verified ? `<span class="badge ok">Verified</span>` : `<span class="badge">Unverified</span>`;
+        const status = r.status === "Published" ? `<span class="badge ok">Published</span>` : `<span class="badge warn">Unpublished</span>`;
+        const where = [r.locationArea, r.city].filter(Boolean).join(", ");
+        return `
+          <article class="card">
+            <div class="card-top">
+              <div>
+                <h4 class="title">${escapeHtml(r.title || "(untitled)")}</h4>
+                <div class="meta">
+                  <span>🏷️ ${escapeHtml(r.providerName || "Provider")}</span>
+                  <span>📍 ${escapeHtml(where || "Location")}</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end">
+                ${status}
+                ${badge}
+              </div>
+            </div>
+            <div class="pills">
+              <span class="pill ${categoryPillClass(r.category)}">${escapeHtml(r.category)}</span>
+              ${r.timings ? `<span class="pill">🕒 ${escapeHtml(r.timings)}</span>` : ""}
+            </div>
+            <div class="btns">
+              <button class="btn small primary" type="button" data-edit="${escapeHtml(r.id)}">Edit</button>
+              <a class="btn small" href="resource.html?id=${encodeURIComponent(r.id)}" target="_blank" rel="noreferrer">Preview</a>
+            </div>
+          </article>
+        `;
+      }
+
+      async function renderList() {
+        const q = els.filter.value.trim().toLowerCase();
+        let all = [];
+        try {
+          all = await listResourcesWithRatings();
+        } catch (e) {
+          els.adminList.innerHTML = `<div class="empty">Database not connected. Please enter Supabase keys when prompted and refresh.</div>`;
+          els.countBadge.textContent = "—";
+          return;
+        }
+
+        all = all.sort((a, b) => String(b.lastUpdated || "").localeCompare(String(a.lastUpdated || "")));
+        const filtered = !q
+          ? all
+          : all.filter((r) => [r.title, r.providerName, r.city, r.locationArea, r.category, r.pincode].filter(Boolean).join(" ").toLowerCase().includes(q));
+
+        els.countBadge.textContent = `${filtered.length} listing${filtered.length === 1 ? "" : "s"}`;
+        els.adminList.innerHTML = filtered.length ? filtered.map(cardHtml).join("") : `<div class="empty">No listings found.</div>`;
+
+        $all("[data-edit]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-edit");
+            const r = await getResourceById(id);
+            if (r) writeResourceToForm(r);
+          });
+        });
+      }
+
+      function newListing() {
+        writeResourceToForm(defaultResource());
+      }
+
+      renderCategoryOptions();
+      newListing();
+      renderList();
+
+      els.filter.addEventListener("input", () => renderList());
+
+      els.form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const updated = readFormIntoResource(current || defaultResource());
+        try {
+          const saved = await upsertResource(updated);
+          writeResourceToForm(saved);
+          await renderList();
+          alert("Saved!");
+        } catch (e) {
+          alert(e.message || String(e));
+        }
+      });
+
+      els.newBtn.addEventListener("click", () => {
+        newListing();
+      });
+
+      els.deleteBtn.addEventListener("click", async () => {
+        if (!current?.id) return;
+        const ok = confirm("Delete this listing? This cannot be undone in the prototype.");
+        if (!ok) return;
+        try {
+          await deleteResource(current.id);
+          newListing();
+          await renderList();
+        } catch (e) {
+          alert(e.message || String(e));
+        }
+      });
+    </script>
+  </body>
+</html>
+
